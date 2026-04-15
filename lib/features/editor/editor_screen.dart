@@ -1333,7 +1333,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   onPressed: () => Navigator.pop(ctx, 'overwrite'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.warning,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     elevation: 0,
                   ),
@@ -1348,7 +1348,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   onPressed: () => Navigator.pop(ctx, 'new'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.accent1,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     elevation: 0,
                   ),

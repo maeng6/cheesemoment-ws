@@ -458,9 +458,9 @@ class _FloatingSelectButtonState extends State<_FloatingSelectButton>
             child: Text(
               '사진 선택하기',
               style: TextStyle(
-                color: Colors.white,
+                color: Colors.black,
                 fontSize: 16,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0.5,
               ),
             ),
@@ -551,7 +551,7 @@ class _HistoryListState extends ConsumerState<_HistoryList> {
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.accent1,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),
@@ -723,7 +723,7 @@ class _HistoryCard extends StatelessWidget {
                       thumbFile,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
-                        color: const Color(0xFFFEDFDA),
+                        color: const Color(0xFFFFF3D6),
                         child: const Center(
                           child: Icon(Icons.broken_image_outlined, color: Colors.grey),
                         ),
@@ -731,13 +731,13 @@ class _HistoryCard extends StatelessWidget {
                     );
                   }
                   return Container(
-                    color: const Color(0xFFFEDFDA),
+                    color: const Color(0xFFFFF3D6),
                     child: Center(
                       child: SvgPicture.asset(
                         'assets/img/img_logo_cheesemoment_basic.svg',
                         width: 100,
                         colorFilter: ColorFilter.mode(
-                          const Color(0xFFF8623F).withValues(alpha: 0.2),
+                          const Color(0xFFFFBB46).withValues(alpha: 0.4),
                           BlendMode.srcIn,
                         ),
                       ),
@@ -880,7 +880,7 @@ class _HistoryCard extends StatelessWidget {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.accent1,
-                    foregroundColor: Colors.white,
+                    foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),

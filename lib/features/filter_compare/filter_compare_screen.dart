@@ -198,7 +198,7 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
                           : '저장하기',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: _isExporting ? AppTheme.accent1 : Colors.white,
+                        color: _isExporting ? AppTheme.accent1 : Colors.black,
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
                       ),
@@ -508,7 +508,7 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
             },
             behavior: HitTestBehavior.opaque,
             child: Opacity(
-              opacity: isSelected ? 1.0 : 0.3,
+              opacity: isSelected ? 1.0 : 0.5,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -523,7 +523,7 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: isSelected ? FontWeight.w800 : FontWeight.w800,
-                      color: isSelected ? AppTheme.accent1 : AppTheme.accent1,
+                      color: const Color(0xFFFFB22C),
                     ),
                   ),
                 ],

@@ -44,7 +44,7 @@ class AdjustmentSliderWidget extends StatelessWidget {
             width: 36,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.textSecondary,

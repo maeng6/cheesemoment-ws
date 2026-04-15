@@ -9,13 +9,13 @@ class AppTheme {
 
   // Color Constants
 
-  /// Warm white background
-  static const Color background = Color(0xFFFFFAF5);
+  /// White background
+  static const Color background = Color(0xFFFFFFFF);
 
-  /// Soft ivory surface
-  static const Color surface = Color(0xFFFFF5EC);
+  /// White surface
+  static const Color surface = Color(0xFFFFFFFF);
 
-  /// Pure white for cards
+  /// White for cards
   static const Color card = Color(0xFFFFFFFF);
 
   /// Charcoal rose for primary text
@@ -24,8 +24,8 @@ class AppTheme {
   /// Dusty mauve for secondary/sub text
   static const Color textSecondary = Color(0xFF9B8E96);
 
-  /// Primary accent (blush rose)
-  static const Color accent1 = Color(0xFFE8A0B4);
+  /// Primary accent (warm gold)
+  static const Color accent1 = Color(0xFFFFBB46);
 
   /// Champagne gold — secondary accent
   static const Color accent2 = Color(0xFFD4AF72);
@@ -33,11 +33,11 @@ class AppTheme {
   /// Dusty lavender — tertiary accent
   static const Color accent3 = Color(0xFFC7B8D4);
 
-  /// Soft blush gradient start (slider)
-  static const Color sliderStart = Color(0xFFF0C4D0);
+  /// Soft gold gradient start (slider)
+  static const Color sliderStart = Color(0xFFFFD88A);
 
-  /// Rose gradient end (slider)
-  static const Color sliderEnd = Color(0xFFE8A0B4);
+  /// Gold gradient end (slider)
+  static const Color sliderEnd = Color(0xFFFFBB46);
 
   /// Warm gold for warnings / reset actions
   static const Color warning = Color(0xFFD4A76A);
@@ -57,7 +57,7 @@ class AppTheme {
         brightness: Brightness.light,
         primary: accent1,
         onPrimary: Colors.white,
-        primaryContainer: Color(0xFFFFE4ED),
+        primaryContainer: Color(0xFFFFF0D4),
         onPrimaryContainer: textPrimary,
         secondary: accent2,
         onSecondary: Colors.white,
@@ -225,7 +225,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accent1,
-          foregroundColor: Colors.white,
+          foregroundColor: Colors.black,
           elevation: 2,
           shadowColor: accent1.withValues(alpha: 0.3),
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
@@ -243,7 +243,7 @@ class AppTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: accent1,
+          foregroundColor: Colors.black,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
