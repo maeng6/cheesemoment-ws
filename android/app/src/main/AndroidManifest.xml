@@ -4,7 +4,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
 
     <application
-        android:label="치즈모먼트 웨딩스냅"
+        android:label="치즈모먼트-웨딩"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

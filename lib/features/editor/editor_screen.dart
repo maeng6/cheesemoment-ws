@@ -78,14 +78,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   double _grainSize = 25.0;
   double _grainRoughness = 50.0;
 
-  static const _thumbnailMap = {
-    '물들다': 'muldeulda',
-    '날리다': 'nallida',
-    '스치다': 'seuchida',
-    '피어나다': 'pieonada',
-    '머물다': 'meomulda',
-  };
-
   // HSL sub-tab: 0=Hue, 1=Saturation, 2=Luminance
   int _hslSubTab = 0;
   // Color grading sub-tab: 0=Shadows, 1=Midtones, 2=Highlights
@@ -513,12 +505,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         }
 
         final filter = filters[index - 1];
-        final assetPath = _sampleAssetPath(filter.name);
         return FilterThumbnail(
           label: filter.name,
           icon: filter.icon,
           imageBytes: widget.imageBytes,
-          sampleAssetPath: assetPath,
           isSelected: _selectedFilter?.id == filter.id,
           onTap: () {
             HapticFeedback.lightImpact();
@@ -547,16 +537,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       await _lutCache.load(filter.lutAssetPath);
       if (mounted) setState(() {});
     }
-  }
-
-  /// Return asset path for a filter's sample thumbnail, or null if none.
-  static String? _sampleAssetPath(String filterName) {
-    for (final entry in _thumbnailMap.entries) {
-      if (filterName.startsWith(entry.key)) {
-        return 'assets/thumbnails/${entry.value}.jpg';
-      }
-    }
-    return null;
   }
 
   // ===========================================================================

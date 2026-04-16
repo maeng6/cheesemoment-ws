@@ -41,6 +41,19 @@ post_install do |installer|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.4'
+      # Fix code signing for embedded frameworks (objective_c.framework etc.)
+      config.build_settings['CODE_SIGN_IDENTITY'] = '-'  if config.name == 'Debug'
+    end
+  end
+
+  # Sign all embedded frameworks with the app's identity
+  installer.generated_projects.each do |project|
+    project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['EXPANDED_CODE_SIGN_IDENTITY'] = ''
+        config.build_settings['CODE_SIGNING_REQUIRED'] = 'NO'
+        config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+      end
     end
   end
 end

@@ -75,18 +75,9 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
   LutShaderManager? _shaderManager;
   late LutCache _lutCache;
 
-  /// Known thumbnail groups → asset paths.
-  /// Korean filter name prefix → ASCII thumbnail filename.
-  static const _thumbnailMap = {
-    '봄': 'forest',
-    '여름': 'sea',
-    '가을': 'sunset',
-    '야외 석양': 'sunset',
-    '야외 도시-낮': 'city_day',
-    '야외 도시-밤': 'city_night',
-    '밝은 홀': 'bright_hall',
-    '어두운 홀': 'dark_hall',
-  };
+  /// GPU-rendered filter thumbnails (filterId → JPEG bytes).
+  final Map<String, Uint8List> _filterThumbnails = {};
+  ui.Image? _thumbImage; // small ui.Image for thumbnail rendering
 
   /// 슬라이더 이전 정수 값 (각 값마다 햅틱용)
   int _prevIntValue = 0;
@@ -115,6 +106,15 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
     _uiImage = widget.preloadedUiImage ??
         await ImageUtils.loadImageFromBytes(widget.imageBytes);
 
+    // Create small thumbnail image (120px) for filter preview strip
+    final thumbCodec = await ui.instantiateImageCodec(
+      widget.imageBytes,
+      targetWidth: 120,
+    );
+    final thumbFrame = await thumbCodec.getNextFrame();
+    _thumbImage = thumbFrame.image;
+    thumbCodec.dispose();
+
     // Pre-load LUT for initially selected filter
     if (_selectedFilter != null) {
       await _lutCache.load(_selectedFilter!.lutAssetPath);
@@ -123,6 +123,73 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
     if (mounted) {
       setState(() => _isLoading = false);
     }
+
+    // Render filter thumbnails in background (non-blocking)
+    _renderFilterThumbnails();
+  }
+
+  /// Renders each filter applied to the small thumbnail image using GPU shader.
+  Future<void> _renderFilterThumbnails() async {
+    final filters = await ref.read(filtersProvider.future);
+    if (!mounted || _thumbImage == null || _shaderManager == null) return;
+
+    final thumbShader = LutShaderManager();
+    await thumbShader.load();
+
+    final thumbW = _thumbImage!.width.toDouble();
+    final thumbH = _thumbImage!.height.toDouble();
+    final size = Size(thumbW, thumbH);
+
+    for (final filter in filters) {
+      if (!mounted) break;
+
+      // Load LUT for this filter
+      final lutEntry = await _lutCache.load(filter.lutAssetPath);
+
+      // Configure shader with filter defaults
+      thumbShader.configure(
+        size: size,
+        strength: filter.defaultIntensity,
+        inputImage: _thumbImage!,
+        lutTexture: lutEntry.texture,
+        lutSize: lutEntry.size,
+        grainAmount: 0, // no grain in thumbnails for speed
+        originalWidth: thumbW,
+      );
+
+      // Render to image
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final paint = Paint()..shader = thumbShader.shader!;
+      canvas.drawRect(Rect.fromLTWH(0, 0, thumbW, thumbH), paint);
+      final picture = recorder.endRecording();
+      final rendered = await picture.toImage(thumbW.toInt(), thumbH.toInt());
+      picture.dispose();
+
+      // Encode to JPEG
+      final byteData = await rendered.toByteData(format: ui.ImageByteFormat.rawRgba);
+      rendered.dispose();
+      if (byteData == null) continue;
+
+      final rgba = byteData.buffer.asUint8List();
+      final jpegBytes = await Isolate.run(() {
+        final imgImage = img.Image.fromBytes(
+          width: thumbW.toInt(),
+          height: thumbH.toInt(),
+          bytes: rgba.buffer,
+          order: img.ChannelOrder.rgba,
+          numChannels: 4,
+        );
+        return Uint8List.fromList(img.encodeJpg(imgImage, quality: 80));
+      });
+
+      _filterThumbnails[filter.id] = jpegBytes;
+
+      // Update UI progressively as each thumbnail is ready
+      if (mounted) setState(() {});
+    }
+
+    thumbShader.dispose();
   }
 
   Future<void> _loadLutForFilter(FilterModel filter) async {
@@ -137,7 +204,8 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
     _shaderManager?.dispose();
     _uiImage?.dispose();
     _uiImage = null;
-    // Clear LUT cache to free GPU textures when leaving screen
+    _thumbImage?.dispose();
+    _thumbImage = null;
     _lutCache.clear();
     super.dispose();
   }
@@ -564,12 +632,11 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
           }
 
           final filter = filters[index - 1];
-          final assetPath = _sampleAssetPath(filter.name);
           return FilterThumbnail(
             label: filter.name,
             icon: filter.icon,
             imageBytes: widget.imageBytes,
-            sampleAssetPath: assetPath,
+            filteredImageBytes: _filterThumbnails[filter.id],
             isSelected: _selectedFilter?.id == filter.id,
             onTap: () {
               HapticFeedback.lightImpact();
@@ -587,16 +654,6 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
         },
       ),
     );
-  }
-
-  /// Return asset path for a filter's sample thumbnail, or null if none.
-  static String? _sampleAssetPath(String filterName) {
-    for (final entry in _thumbnailMap.entries) {
-      if (filterName.startsWith(entry.key)) {
-        return 'assets/thumbnails/${entry.value}.jpg';
-      }
-    }
-    return null;
   }
 
   /// GPU-accelerated export: renders the shader at original resolution
@@ -643,18 +700,25 @@ class _FilterCompareScreenState extends ConsumerState<FilterCompareScreen> {
     final image = await picture.toImage(width.toInt(), height.toInt());
     picture.dispose();
 
-    // Encode to JPEG bytes
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    // Get raw RGBA pixels from GPU render result
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final imgWidth = image.width;
+    final imgHeight = image.height;
     image.dispose();
 
     if (byteData == null) throw Exception('GPU 렌더링 실패');
 
-    // Convert PNG to JPEG in isolate for smaller file size
-    final pngBytes = byteData.buffer.asUint8List();
+    // Encode raw RGBA → JPEG in isolate (no PNG intermediate = no color shift)
+    final rgbaBytes = byteData.buffer.asUint8List();
     return await Isolate.run(() {
-      final decoded = img.decodePng(pngBytes);
-      if (decoded == null) return pngBytes;
-      return Uint8List.fromList(img.encodeJpg(decoded, quality: 95));
+      final imgImage = img.Image.fromBytes(
+        width: imgWidth,
+        height: imgHeight,
+        bytes: rgbaBytes.buffer,
+        order: img.ChannelOrder.rgba,
+        numChannels: 4,
+      );
+      return Uint8List.fromList(img.encodeJpg(imgImage, quality: 95));
     });
   }
 

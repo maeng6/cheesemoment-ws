@@ -4,8 +4,7 @@ import 'package:cheesemoment_wedding/core/theme/app_theme.dart';
 
 /// A single filter thumbnail in the horizontal filter strip.
 ///
-/// Shows either a sample asset image ([sampleAssetPath]) or falls back to
-/// [imageBytes]. Original thumbnails always show [imageBytes] directly.
+/// Priority: [filteredImageBytes] (GPU-rendered preview) > [imageBytes] (original).
 class FilterThumbnail extends StatelessWidget {
   const FilterThumbnail({
     super.key,
@@ -14,14 +13,14 @@ class FilterThumbnail extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     this.icon,
-    this.sampleAssetPath,
+    this.filteredImageBytes,
     this.isOriginal = false,
   });
 
   final String label;
   final Uint8List imageBytes;
-  /// Asset path for pre-made sample thumbnail (e.g. 'assets/thumbnails/물들다.jpg').
-  final String? sampleAssetPath;
+  /// GPU-rendered thumbnail with filter applied.
+  final Uint8List? filteredImageBytes;
   final bool isSelected;
   final VoidCallback onTap;
   final String? icon;
@@ -53,24 +52,12 @@ class FilterThumbnail extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (sampleAssetPath != null && !isOriginal)
-                      Image.asset(
-                        sampleAssetPath!,
-                        fit: BoxFit.cover,
-                        cacheWidth: 120,
-                        filterQuality: FilterQuality.medium,
-                        frameBuilder: (context, child, frame, wasSyncLoaded) {
-                          if (wasSyncLoaded || frame != null) return child;
-                          return const _ShimmerSkeleton();
-                        },
-                      )
-                    else
-                      Image.memory(
-                        imageBytes,
-                        fit: BoxFit.cover,
-                        cacheWidth: 120,
-                        filterQuality: FilterQuality.medium,
-                      ),
+                    Image.memory(
+                      filteredImageBytes ?? imageBytes,
+                      fit: BoxFit.cover,
+                      cacheWidth: 120,
+                      filterQuality: FilterQuality.medium,
+                    ),
                     if (icon != null)
                       Center(
                         child: Container(
@@ -103,57 +90,6 @@ class FilterThumbnail extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Shimmer skeleton shown briefly while asset image decodes.
-class _ShimmerSkeleton extends StatefulWidget {
-  const _ShimmerSkeleton();
-
-  @override
-  State<_ShimmerSkeleton> createState() => _ShimmerSkeletonState();
-}
-
-class _ShimmerSkeletonState extends State<_ShimmerSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(-1.0 + 2.0 * _controller.value, 0),
-              end: Alignment(1.0 + 2.0 * _controller.value, 0),
-              colors: [
-                AppTheme.accent1.withValues(alpha: 0.15),
-                AppTheme.accent1.withValues(alpha: 0.08),
-                AppTheme.accent1.withValues(alpha: 0.15),
-              ],
-              stops: const [0.0, 0.5, 1.0],
-            ),
-          ),
-        );
-      },
     );
   }
 }

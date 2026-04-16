@@ -147,8 +147,15 @@ vec3 applyFilmGrain(vec3 color, vec2 fragCoord, float amount, float grainSize, f
     coarse = (coarse + (coarse2 - 0.5) * 2.0) * 0.5;
 
     // --- Per-pixel fine grain (uncorrelated, sharp) ---
-    float fine1 = hash(fragCoord + vec2(13.37, 47.53));
-    float fine2 = hash(fragCoord + vec2(89.71, 131.97));
+    // Use UV-based coordinates scaled to a fixed reference resolution (~800px)
+    // so grain density looks identical in preview and export.
+    // At preview size (~400px), each pixel maps to ~1 grain cell.
+    // At export size (~4000px), ~10 pixels share the same grain cell,
+    // so grain remains visible when the exported image is viewed at smaller size.
+    float fineRefScale = 800.0;
+    vec2 fineCoord = floor(uv * fineRefScale);
+    float fine1 = hash(fineCoord + vec2(13.37, 47.53));
+    float fine2 = hash(fineCoord + vec2(89.71, 131.97));
     float fine = fine1 + fine2 - 1.0;
 
     // --- Blend fine + coarse based on grainSize ---
@@ -167,8 +174,8 @@ vec3 applyFilmGrain(vec3 color, vec2 fragCoord, float amount, float grainSize, f
 
     // --- Subtle per-channel variation (organic color grain) ---
     float grainR = grain;
-    float grainG = grain + (hash(fragCoord + vec2(571.0, 293.0)) - 0.5) * 0.16;
-    float grainB = grain + (hash(fragCoord + vec2(317.0, 631.0)) - 0.5) * 0.16;
+    float grainG = grain + (hash(fineCoord + vec2(571.0, 293.0)) - 0.5) * 0.16;
+    float grainB = grain + (hash(fineCoord + vec2(317.0, 631.0)) - 0.5) * 0.16;
 
     float amp = amplitude * lumWeight;
     return clamp(color + vec3(grainR, grainG, grainB) * amp, 0.0, 1.0);
